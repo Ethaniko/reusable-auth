@@ -1,13 +1,13 @@
-# Reuseable-auth
+# reusable-auth
 
-Simple authentication API built with Express 5, MySQL (`mysql2`), `bcryptjs`, and JWT. I made this to drop into future Node.js projects instead of rewriting register/login/reset flows every time.
+Drop-in authentication API built with Express 5, MySQL (`mysql2`), `bcryptjs`, and JWT. Built to reuse across Node.js projects instead of rewriting register, login, and password-reset flows every time.
 
 ## What's included
 
-- User registration with bcrypt password hashing (cost 10)
-- Email verification using one-time SHA-256 hashed tokens (24h expiry)
+- User registration with `bcryptjs` password hashing (cost 10)
+- Email verification using one-time SHA-256 hashed tokens (`24h` expiry)
 - Login returning HS256 JWT access tokens (`1h` expiry)
-- Forgot/reset password flow with transactional token rotation (1h expiry)
+- Forgot/reset password flow with transactional token rotation (`1h` expiry)
 - `verifyToken` middleware for protecting routes
 - `/health` endpoint that checks the MySQL connection
 
@@ -21,11 +21,11 @@ Simple authentication API built with Express 5, MySQL (`mysql2`), `bcryptjs`, an
 
 ## Setup
 
-1. Install dependencies:
+1. Clone and install dependencies:
 
 ```bash
-git clone https://github.com/Ethaniko/Reuseable-auth.git
-cd Reuseable-auth
+git clone https://github.com/ethaniko/reusable-auth.git
+cd reusable-auth
 npm install
 ```
 
@@ -44,10 +44,10 @@ Copy-Item .env.example .env
 Generate a `JWT_SECRET`:
 
 ```bash
-node -e "console.log(require('crypto').randomBytes(64).toString('hex'))"
+node -e "import('node:crypto').then(c => console.log(c.randomBytes(64).toString('hex')))"
 ```
 
-Fill in the database values in `.env`. The defaults expect a local MySQL database named `authkit`.
+Fill in the database values in `.env`. Defaults expect a local MySQL database named `authkit`.
 
 | Variable | Default | Notes |
 | --- | --- | --- |
@@ -93,8 +93,10 @@ All endpoints use JSON.
 
 Register:
 
-```json
+```http
 POST /auth/register
+Content-Type: application/json
+
 {
   "name": "Jane Doe",
   "email": "jane@example.com",
@@ -104,8 +106,10 @@ POST /auth/register
 
 Verify email (grab the code from your server console):
 
-```json
+```http
 POST /auth/verify-email
+Content-Type: application/json
+
 {
   "code": "<64-char-hex-code>"
 }
@@ -113,8 +117,10 @@ POST /auth/verify-email
 
 Login:
 
-```json
+```http
 POST /auth/login
+Content-Type: application/json
+
 {
   "email": "jane@example.com",
   "password": "strongpassword123"
@@ -123,8 +129,10 @@ POST /auth/login
 
 Forgot password:
 
-```json
+```http
 POST /auth/forgot-password
+Content-Type: application/json
+
 {
   "email": "jane@example.com"
 }
@@ -134,8 +142,10 @@ Always returns `200` for valid email formats so it doesn't leak whether an accou
 
 Reset password:
 
-```json
+```http
 POST /auth/reset-password
+Content-Type: application/json
+
 {
   "code": "<64-char-hex-code>",
   "password": "newstrongpassword123"
@@ -144,7 +154,7 @@ POST /auth/reset-password
 
 ## Protecting routes
 
-Use `middleware/verifyToken.js` on any route that needs auth:
+Use `middleware/verifyToken.js` on any route that requires auth:
 
 ```js
 import express from "express";
@@ -159,7 +169,7 @@ router.get("/profile", verifyToken, (req, res) => {
 export default router;
 ```
 
-Pass the token in the header as `Authorization: Bearer <token>`. If the token is missing, invalid, or expired, it returns `401`.
+Send the token as `Authorization: Bearer <token>`. Missing, invalid, or expired tokens return `401`.
 
 ## Project structure
 
@@ -175,10 +185,10 @@ Pass the token in the header as `Authorization: Bearer <token>`. If the token is
 
 ## Good to know
 
-- Verification and reset codes are printed to the server console right now. Hook up an email provider (Resend, Nodemailer, SES, etc.) before using this in production.
-- The `refresh_tokens` table is in `schema.sql`, but refresh/logout endpoints aren't wired up yet.
-- There's no rate limiting yet, so add something like `express-rate-limit` before deploying publicly.
+- Verification and reset codes are printed to the server console right now. Wire up an email provider (Resend, Nodemailer, SES, etc.) before using this in production.
+- The `refresh_tokens` table exists in `schema.sql`, but refresh/logout endpoints aren't wired up yet.
+- Rate limiting isn't included yet — add something like `express-rate-limit` before deploying publicly.
 
 ## License
 
-ISC (see `package.json`).
+MIT (see [LICENSE](./LICENSE)).
